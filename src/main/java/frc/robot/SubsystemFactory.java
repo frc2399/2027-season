@@ -7,11 +7,9 @@ import frc.robot.constants.RobotConstants.MotorIdConstants;
 import frc.robot.subsystems.drive.DriveSubsystem;
 import frc.robot.subsystems.drive.SwerveModule;
 import frc.robot.subsystems.drive.SwerveModuleHardwareVortex;
-import frc.robot.subsystems.drive.SwerveModulePlacebo;
 import frc.robot.subsystems.drive.SwerveModuleSim;
 import frc.robot.subsystems.drive.gyro.Gyro;
 import frc.robot.subsystems.drive.gyro.GyroHardware;
-import frc.robot.subsystems.drive.gyro.GyroPlacebo;
 import frc.robot.subsystems.drive.gyro.GyroSim;
 
 public class SubsystemFactory {
@@ -81,7 +79,7 @@ public class SubsystemFactory {
                                     REAR_RIGHT_CHASSIS_ANGULAR_OFFSET,
                                     "rear right"));
             return new DriveSubsystem(frontLeft, frontRight, rearLeft, rearRight, gyro);
-        } else if (robotType == RobotType.SIM) {
+        } else {
             frontLeft =
                     new SwerveModule(
                             new SwerveModuleSim(FRONT_LEFT_CHASSIS_ANGULAR_OFFSET, "front left"));
@@ -95,12 +93,6 @@ public class SubsystemFactory {
                     new SwerveModule(
                             new SwerveModuleSim(REAR_RIGHT_CHASSIS_ANGULAR_OFFSET, "rear right"));
             return new DriveSubsystem(frontLeft, frontRight, rearLeft, rearRight, gyro);
-        } else {
-            frontLeft = new SwerveModule(new SwerveModulePlacebo());
-            frontRight = new SwerveModule(new SwerveModulePlacebo());
-            rearLeft = new SwerveModule(new SwerveModulePlacebo());
-            rearRight = new SwerveModule(new SwerveModulePlacebo());
-            return new DriveSubsystem(frontLeft, frontRight, rearLeft, rearRight, gyro);
         }
     }
 
@@ -108,10 +100,8 @@ public class SubsystemFactory {
         // Use simulated gyro in simulation mode
         if (Robot.isSimulation()) {
             return new Gyro(new GyroSim());
-        } else if (robotType == RobotType.ALPHA) {
-            return new Gyro(new GyroHardware());
         } else {
-            return new Gyro(new GyroPlacebo());
+            return new Gyro(new GyroHardware());
         }
     }
 }
