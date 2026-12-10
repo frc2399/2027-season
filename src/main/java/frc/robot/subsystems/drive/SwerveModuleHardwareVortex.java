@@ -110,191 +110,175 @@ public class SwerveModuleHardwareVortex implements SwerveModuleIO {
     private static final SparkBaseConfig.IdleMode TURNING_MOTOR_IDLE_MODE =
             SparkBaseConfig.IdleMode.kBrake;
 
-    public SwerveModuleHardwareVortex(
-            int drivingCanId, int turningCanId, double chassisAngularOffset, String name) {
-        
-        this.chassisAngularOffset = chassisAngularOffset;
-        this.name = name;
-        drivingSparkFlex = new SparkFlex(CANPort.CAN_S0, drivingCanId, MotorType.kBrushless);
-        turningSparkMax = new SparkMax(CANPort.CAN_S0, turningCanId, MotorType.kBrushless);
-                
+        public SwerveModuleHardwareVortex(
+                        int drivingCanId, int turningCanId, double chassisAngularOffset, String name) {
 
-        // get from config!
-        DRIVING_KS = DriveConfig.kS;
-        DRIVING_KV = DriveConfig.kV;
-        DRIVING_P = DriveConfig.DRIVE_P;
-        DRIVING_D = DriveConfig.DRIVE_D;
-        TURNING_P = DriveConfig.TURN_P;
-        TURNING_D = DriveConfig.TURN_D;
-        DRIVING_MOTOR_PINION_TEETH = DriveConfig.PINION_TEETH;
+                this.chassisAngularOffset = chassisAngularOffset;
+                this.name = name;
+                drivingSparkFlex = new SparkFlex(CANPort.CAN_S0, drivingCanId, MotorType.kBrushless);
+                turningSparkMax = new SparkMax(CANPort.CAN_S0, turningCanId, MotorType.kBrushless);
 
-        Telemetry.log("drive/config/ks", DRIVING_KS);
-        Telemetry.log("drive/config/kv", DRIVING_KV);
-        Telemetry.log("drive/config/swervedrivep", DRIVING_P);
-        Telemetry.log("drive/config/swervedrived", DRIVING_D);
-        Telemetry.log("drive/config/turnp", TURNING_P);
-        Telemetry.log("drive/config/turnd", TURNING_D);
-        Telemetry.log("drive/config/pinion", DRIVING_MOTOR_PINION_TEETH);
+                // get from config!
+                DRIVING_KS = DriveConfig.kS;
+                DRIVING_KV = DriveConfig.kV;
+                DRIVING_P = DriveConfig.DRIVE_P;
+                DRIVING_D = DriveConfig.DRIVE_D;
+                TURNING_P = DriveConfig.TURN_P;
+                TURNING_D = DriveConfig.TURN_D;
+                DRIVING_MOTOR_PINION_TEETH = DriveConfig.PINION_TEETH;
 
-        // 45 teeth on the wheel's bevel gear, 22 teeth on the first-stage spur gear, 15
-        // teeth on the bevel pinion
-        // This is also the gear ratio (14T)
-        // a lot of this had to get moved down here because pinion teeth is variable by
-        // robot & assigned via module config
-        DRIVING_MOTOR_REDUCTION = (45.0 * 22) / (DRIVING_MOTOR_PINION_TEETH * 15);
-        
+                Telemetry.log("drive/config/ks", DRIVING_KS);
+                Telemetry.log("drive/config/kv", DRIVING_KV);
+                Telemetry.log("drive/config/swervedrivep", DRIVING_P);
+                Telemetry.log("drive/config/swervedrived", DRIVING_D);
+                Telemetry.log("drive/config/turnp", TURNING_P);
+                Telemetry.log("drive/config/turnd", TURNING_D);
+                Telemetry.log("drive/config/pinion", DRIVING_MOTOR_PINION_TEETH);
 
-        DRIVING_ENCODER_POSITION_FACTOR =
-                (WHEEL_DIAMETER.times(Math.PI)).div(DRIVING_MOTOR_REDUCTION); // meters
-        DRIVING_ENCODER_VELOCITY_FACTOR = DRIVING_ENCODER_POSITION_FACTOR.div(60); // meters
-        // per
-        // second
+                // 45 teeth on the wheel's bevel gear, 22 teeth on the first-stage spur gear, 15
+                // teeth on the bevel pinion
+                // This is also the gear ratio (14T)
+                // a lot of this had to get moved down here because pinion teeth is variable by
+                // robot & assigned via module config
+                DRIVING_MOTOR_REDUCTION = (45.0 * 22) / (DRIVING_MOTOR_PINION_TEETH * 15);
 
-        sparkFlexConfigDriving
-                .inverted(DRIVING_MOTOR_INVERTED)
-                .idleMode(DRIVING_MOTOR_IDLE_MODE)
-                .smartCurrentLimit((int) MotorConstants.VORTEX_CURRENT_LIMIT.in(Amps))
-                .voltageCompensation(VOLTAGE_COMPENSATION);
-        sparkFlexConfigDriving
-                .closedLoop
-                .feedbackSensor(FeedbackSensor.kPrimaryEncoder)
-                .outputRange(DRIVING_MIN_OUTPUT, DRIVING_MAX_OUTPUT);
+                DRIVING_ENCODER_POSITION_FACTOR = (WHEEL_DIAMETER.times(Math.PI)).div(DRIVING_MOTOR_REDUCTION); // meters
+                DRIVING_ENCODER_VELOCITY_FACTOR = DRIVING_ENCODER_POSITION_FACTOR.div(60); // meters
+                // per
+                // second
 
-        sparkFlexClosedLoopConfigDriving
-                .pid(DRIVING_P, DRIVING_I, DRIVING_D)
-                .feedForward
-                .sva(DRIVING_KS, DRIVING_KV, DRIVING_KA);
+                sparkFlexConfigDriving
+                                .inverted(DRIVING_MOTOR_INVERTED)
+                                .idleMode(DRIVING_MOTOR_IDLE_MODE)
+                                .smartCurrentLimit((int) MotorConstants.VORTEX_CURRENT_LIMIT.in(Amps))
+                                .voltageCompensation(VOLTAGE_COMPENSATION);
+                sparkFlexConfigDriving.closedLoop
+                                .feedbackSensor(FeedbackSensor.kPrimaryEncoder)
+                                .outputRange(DRIVING_MIN_OUTPUT, DRIVING_MAX_OUTPUT);
 
-        sparkFlexConfigDriving.apply(sparkFlexClosedLoopConfigDriving);
+                sparkFlexClosedLoopConfigDriving
+                                .pid(DRIVING_P, DRIVING_I, DRIVING_D).feedForward
+                                .sva(DRIVING_KS, DRIVING_KV, DRIVING_KA);
 
-        sparkMaxConfigTurning
-                .inverted(TURNING_MOTOR_INVERTED)
-                .idleMode(TURNING_MOTOR_IDLE_MODE)
-                .smartCurrentLimit((int) MotorConstants.NEO550_CURRENT_LIMIT.in(Amps))
-                .voltageCompensation(VOLTAGE_COMPENSATION);
-        sparkMaxConfigTurning.absoluteEncoder.inverted(TURNING_ENCODER_INVERTED);
-        sparkMaxConfigTurning
-                .closedLoop
-                .feedbackSensor(FeedbackSensor.kAbsoluteEncoder)
-                .outputRange(TURNING_MIN_OUTPUT, TURNING_MAX_OUTPUT)
-                .positionWrappingEnabled(TURNING_ENCODER_POSITION_WRAPPING)
-                .positionWrappingInputRange(
-                        TURNING_ENCODER_POSITION_PID_MIN_INPUT,
-                        TURNING_ENCODER_POSITION_PID_MAX_INPUT);
-        sparkMaxConfigTurning.signals.absoluteEncoderPositionPeriodMs(
-                (int) RobotConstants.SpeedConstants.MAIN_LOOP_FREQUENCY.in(Milliseconds));
+                sparkFlexConfigDriving.apply(sparkFlexClosedLoopConfigDriving);
 
-        sparkMaxClosedLoopConfigTurning
-                .pid(TURNING_P, TURNING_I, TURNING_D)
-                .feedForward
-                .sva(TURNING_KS, TURNING_KV, TURNING_KA);
+                sparkMaxConfigTurning
+                                .inverted(TURNING_MOTOR_INVERTED)
+                                .idleMode(TURNING_MOTOR_IDLE_MODE)
+                                .smartCurrentLimit((int) MotorConstants.NEO550_CURRENT_LIMIT.in(Amps))
+                                .voltageCompensation(VOLTAGE_COMPENSATION);
+                sparkMaxConfigTurning.absoluteEncoder.inverted(TURNING_ENCODER_INVERTED);
+                sparkMaxConfigTurning.closedLoop
+                                .feedbackSensor(FeedbackSensor.kAbsoluteEncoder)
+                                .outputRange(TURNING_MIN_OUTPUT, TURNING_MAX_OUTPUT)
+                                .positionWrappingEnabled(TURNING_ENCODER_POSITION_WRAPPING)
+                                .positionWrappingInputRange(
+                                                TURNING_ENCODER_POSITION_PID_MIN_INPUT,
+                                                TURNING_ENCODER_POSITION_PID_MAX_INPUT);
+                sparkMaxConfigTurning.signals.absoluteEncoderPositionPeriodMs(
+                                (int) RobotConstants.SpeedConstants.MAIN_LOOP_FREQUENCY.in(Milliseconds));
 
-        sparkFlexConfigDriving.apply(sparkFlexClosedLoopConfigDriving);
-        sparkMaxConfigTurning.apply(sparkMaxClosedLoopConfigTurning);
+                sparkMaxClosedLoopConfigTurning
+                                .pid(TURNING_P, TURNING_I, TURNING_D).feedForward
+                                .sva(TURNING_KS, TURNING_KV, TURNING_KA);
 
-        var drivingStatus =
-                drivingSparkFlex.configure(
-                        sparkFlexConfigDriving,
-                        ResetMode.kResetSafeParameters,
-                        PersistMode.kPersistParameters);
-        var turningStatus =
-                turningSparkMax.configure(
-                        sparkMaxConfigTurning,
-                        ResetMode.kResetSafeParameters,
-                        PersistMode.kPersistParameters);
+                sparkFlexConfigDriving.apply(sparkFlexClosedLoopConfigDriving);
+                sparkMaxConfigTurning.apply(sparkMaxClosedLoopConfigTurning);
 
-        drivingRelativeEncoder = drivingSparkFlex.getEncoder();
-        turningAbsoluteEncoder = turningSparkMax.getAbsoluteEncoder();
+                var drivingStatus = drivingSparkFlex.configure(
+                                sparkFlexConfigDriving,
+                                ResetMode.kResetSafeParameters,
+                                PersistMode.kPersistParameters);
+                var turningStatus = turningSparkMax.configure(
+                                sparkMaxConfigTurning,
+                                ResetMode.kResetSafeParameters,
+                                PersistMode.kPersistParameters);
 
-        drivingPidController = drivingSparkFlex.getClosedLoopController();
-        turningPidController = turningSparkMax.getClosedLoopController();
+                drivingRelativeEncoder = drivingSparkFlex.getEncoder();
+                turningAbsoluteEncoder = turningSparkMax.getAbsoluteEncoder();
 
-        if (drivingStatus != REVLibError.kOk) {
-            System.err.println("Failed to configure driving motor: " + name + " " + drivingStatus);
-        }
-        if (turningStatus != REVLibError.kOk) {
-            System.err.println("Failed to configure turning motor: " + name + " " + turningStatus);
-        }
-    }
+                drivingPidController = drivingSparkFlex.getClosedLoopController();
+                turningPidController = turningSparkMax.getClosedLoopController();
 
-    public void setDriveEncoderPosition(double position) {
-        drivingRelativeEncoder.setPosition(position);
-    }
-    ;
-
-    public double getDriveEncoderPosition() {
-        return drivingRelativeEncoder.getPosition().get()
-                * DRIVING_ENCODER_POSITION_FACTOR.in(Meters);
-    }
-
-    public void setDesiredDriveSpeedMPS(double speed, boolean isFlipped) {
-        drivingPidController.setSetpoint(speed, ControlType.kVelocity, ClosedLoopSlot.kSlot0);
-        this.driveDesiredVelocity = speed;
-        this.isOptimizedBackwards = isFlipped;
-    }
-    ;
-
-    public double getDriveEncoderSpeedMPS() {
-        return drivingRelativeEncoder.getVelocity().get()
-                * DRIVING_ENCODER_VELOCITY_FACTOR.in(Meters);
-    }
-    ;
-
-    public double getTurnEncoderPosition() {
-        return turningAbsoluteEncoder.getPosition().get()
-                * TURNING_ENCODER_POSITION_FACTOR;
-    }
-    ;
-
-    public void setDesiredTurnAngle(double angle) {
-        turningPidController.setSetpoint(angle, ControlType.kPosition, ClosedLoopSlot.kSlot0);
-        this.desiredAngle = angle;
-    }
-    ;
-
-    public double getChassisAngularOffset() {
-        return chassisAngularOffset;
-    }
-
-    public void updateStates(SwerveModuleIOStates states) {
-        states.desiredAngle = Units.radiansToDegrees(MathUtil.angleModulus(this.desiredAngle));
-        states.driveEncoderPos = getDriveEncoderPosition();
-        states.driveVoltage =
-                drivingSparkFlex.getBusVoltage().get()
-                 * drivingSparkFlex.getAppliedOutput().get();
-        states.turnVoltage = turningSparkMax.getBusVoltage().get()
-         * turningSparkMax.getAppliedOutput().get();
-        states.driveCurrent = drivingSparkFlex.getOutputCurrent().get();
-        states.turnCurrent = turningSparkMax.getOutputCurrent().get();
-        states.driveDesiredVelocity = this.driveDesiredVelocity;
-
-        if (isOptimizedBackwards) {
-            states.turnAngle = states.desiredAngle + Math.PI;
-            states.driveVelocity = getDriveEncoderSpeedMPS();
-
-        } else {
-            states.turnAngle =
-                    Units.radiansToDegrees(MathUtil.angleModulus(getTurnEncoderPosition()));
-            states.driveVelocity = getDriveEncoderSpeedMPS() * -1;
+                if (drivingStatus != REVLibError.kOk) {
+                        System.err.println("Failed to configure driving motor: " + name + " " + drivingStatus);
+                }
+                if (turningStatus != REVLibError.kOk) {
+                        System.err.println("Failed to configure turning motor: " + name + " " + turningStatus);
+                }
         }
 
-        Telemetry.log(
-                "Swerve/module " + name + "/turn desired angle (deg)", states.desiredAngle);
-        Telemetry.log("Swerve/module " + name + "/turn angle (deg)", states.turnAngle);
-        Telemetry.log(
-                "Swerve/module " + name + "/drive desired velocity (mps)",
-                states.driveDesiredVelocity);
-        Telemetry.log(
-                "Swerve/module " + name + "/drive velocity (mps)", states.driveVelocity);
-        Telemetry.log(
-                "Swerve/module " + name + "/drive encoder position (m)", states.driveEncoderPos);
-        Telemetry.log(
-                "Swerve/module " + name + "/drive voltage (volt)", states.driveVoltage);
-        Telemetry.log(
-                "Swerve/module " + name + "/turn voltage (volt)", states.turnVoltage);
-        Telemetry.log(
-                "Swerve/module " + name + "/drive current (amps)", states.driveCurrent);
-        Telemetry.log(
-                "Swerve/module " + name + "/turn current (amps)", states.turnCurrent);
-    }
+        public void setDriveEncoderPosition(double position) {
+                drivingRelativeEncoder.setPosition(position);
+        };
+
+        public double getDriveEncoderPosition() {
+                return drivingRelativeEncoder.getPosition().get()
+                                * DRIVING_ENCODER_POSITION_FACTOR.in(Meters);
+        }
+
+        public void setDesiredDriveSpeedMPS(double speed, boolean isFlipped) {
+                drivingPidController.setSetpoint(speed, ControlType.kVelocity, ClosedLoopSlot.kSlot0);
+                this.driveDesiredVelocity = speed;
+                this.isOptimizedBackwards = isFlipped;
+        };
+
+        public double getDriveEncoderSpeedMPS() {
+                return drivingRelativeEncoder.getVelocity().get()
+                                * DRIVING_ENCODER_VELOCITY_FACTOR.in(Meters);
+        };
+
+        public double getTurnEncoderPosition() {
+                return turningAbsoluteEncoder.getPosition().get()
+                                * TURNING_ENCODER_POSITION_FACTOR;
+        };
+
+        public void setDesiredTurnAngle(double angle) {
+                turningPidController.setSetpoint(angle, ControlType.kPosition, ClosedLoopSlot.kSlot0);
+                this.desiredAngle = angle;
+        };
+
+        public double getChassisAngularOffset() {
+                return chassisAngularOffset;
+        }
+
+        public void updateStates(SwerveModuleIOStates states) {
+                states.desiredAngle = Units.radiansToDegrees(MathUtil.angleModulus(this.desiredAngle));
+                states.driveEncoderPos = getDriveEncoderPosition();
+                states.driveVoltage = drivingSparkFlex.getBusVoltage().get()
+                                * drivingSparkFlex.getAppliedOutput().get();
+                states.turnVoltage = turningSparkMax.getBusVoltage().get()
+                                * turningSparkMax.getAppliedOutput().get();
+                states.driveCurrent = drivingSparkFlex.getOutputCurrent().get();
+                states.turnCurrent = turningSparkMax.getOutputCurrent().get();
+                states.driveDesiredVelocity = this.driveDesiredVelocity;
+
+                if (isOptimizedBackwards) {
+                        states.turnAngle = states.desiredAngle + Math.PI;
+                        states.driveVelocity = getDriveEncoderSpeedMPS();
+
+                } else {
+                        states.turnAngle = Units.radiansToDegrees(MathUtil.angleModulus(getTurnEncoderPosition()));
+                        states.driveVelocity = getDriveEncoderSpeedMPS() * -1;
+                }
+
+                Telemetry.log(
+                                "Swerve/module " + name + "/turn desired angle (deg)", states.desiredAngle);
+                Telemetry.log("Swerve/module " + name + "/turn angle (deg)", states.turnAngle);
+                Telemetry.log(
+                                "Swerve/module " + name + "/drive desired velocity (mps)",
+                                states.driveDesiredVelocity);
+                Telemetry.log(
+                                "Swerve/module " + name + "/drive velocity (mps)", states.driveVelocity);
+                Telemetry.log(
+                                "Swerve/module " + name + "/drive encoder position (m)", states.driveEncoderPos);
+                Telemetry.log(
+                                "Swerve/module " + name + "/drive voltage (volt)", states.driveVoltage);
+                Telemetry.log(
+                                "Swerve/module " + name + "/turn voltage (volt)", states.turnVoltage);
+                Telemetry.log(
+                                "Swerve/module " + name + "/drive current (amps)", states.driveCurrent);
+                Telemetry.log(
+                                "Swerve/module " + name + "/turn current (amps)", states.turnCurrent);
+        }
 }

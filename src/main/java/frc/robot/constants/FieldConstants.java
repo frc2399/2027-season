@@ -53,13 +53,6 @@ public final class FieldConstants {
         public static final Distance HORIZONTAL_CENTER_LINE = Meters.of(4.034663);
         public static final Distance SCREEN_RANGE = Meters.of(0);
     }
-    public static class SpeedConstants {
-        public static final double MAIN_LOOP_FREQUENCY_HZ = 50;
-        public static final Time MAIN_LOOP_FREQUENCY =
-                Milliseconds.of(1000 / MAIN_LOOP_FREQUENCY_HZ);
-        public static final double LOGGING_FREQUENCY_HZ = 10;
-        public static final int LOGGING_FREQUENCY_MS = (int) (1000 / LOGGING_FREQUENCY_HZ);
-    }
 
     public static class HubConstants {
         public static class AlignmentTargetPoseConstants {
