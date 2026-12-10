@@ -9,24 +9,17 @@ import static org.wpilib.units.Units.Degrees;
 import org.wpilib.command2.button.CommandGamepad;
 import org.wpilib.math.util.MathUtil;
 
-import org.wpilib.driverstation.Gamepad.Button;
 import frc.robot.constants.RobotConstants.DriveControlConstants;
 import frc.robot.subsystems.drive.DriveSubsystem;
 import frc.robot.subsystems.drive.gyro.Gyro;
 import org.wpilib.telemetry.Telemetry;
-import org.wpilib.math.util.MathUtil;
-import org.wpilib.units.measure.Angle;
 import org.wpilib.util.Alert;
-import org.wpilib.util.Alert.Level;
-import org.wpilib.util.AlertDataJNI;
-import org.wpilib.driverstation.DriverStation;
 import org.wpilib.driverstation.Alliance;
 import org.wpilib.system.RobotController;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
 import org.wpilib.command2.button.CommandXboxController;
 import frc.robot.constants.FieldConstants;
-import frc.robot.util.FieldCalculationHelpers;
 import frc.robot.vision.VisionPoseEstimator;
 import java.util.Optional;
 
@@ -139,11 +132,6 @@ public class RobotContainer {
         // faceLeft = X on Xbox
         driverController.faceLeft().whileTrue(drive.setX());
     }
-
-
-
-
-        
 
     private void configureButtonBindingsTuningController() {
         
