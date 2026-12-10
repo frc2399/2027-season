@@ -370,6 +370,7 @@ public class DriveSubsystem extends SubsystemBase implements DriveBase {
                                         new ChassisVelocities(
                                                 xSpeedDelivered, ySpeedDelivered, rotRateDelivered);
                             }
+                            relativeRobotSpeeds = relativeRobotSpeeds.discretize( .02);
 
                             Telemetry.log("drive/xSpeedDelivered", xSpeedDelivered);
                             Telemetry.log("drive/ySpeedDelivered", ySpeedDelivered);
