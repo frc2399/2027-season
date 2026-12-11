@@ -33,82 +33,80 @@ import frc.robot.constants.RobotConstants.MotorConstants;
 
 public class SwerveModuleHardwareVortex implements SwerveModuleIO {
 
-    private SparkFlex drivingSparkFlex;
-    private SparkMax turningSparkMax;
+        private SparkFlex drivingSparkFlex;
+        private SparkMax turningSparkMax;
 
-    private final RelativeEncoder drivingRelativeEncoder;
-    private final SparkAbsoluteEncoder turningAbsoluteEncoder;
+        private final RelativeEncoder drivingRelativeEncoder;
+        private final SparkAbsoluteEncoder turningAbsoluteEncoder;
 
-    private final SparkClosedLoopController drivingPidController;
-    private final SparkClosedLoopController turningPidController;
+        private final SparkClosedLoopController drivingPidController;
+        private final SparkClosedLoopController turningPidController;
 
-    private double chassisAngularOffset;
-    private String name;
-    private double desiredAngle;
-    private double driveDesiredVelocity;
-    private static final SparkFlexConfig sparkFlexConfigDriving = new SparkFlexConfig();
-    private static final ClosedLoopConfig sparkFlexClosedLoopConfigDriving = new ClosedLoopConfig();
-    private static final SparkMaxConfig sparkMaxConfigTurning = new SparkMaxConfig();
-    private static final ClosedLoopConfig sparkMaxClosedLoopConfigTurning = new ClosedLoopConfig();
+        private double chassisAngularOffset;
+        private String name;
+        private double desiredAngle;
+        private double driveDesiredVelocity;
+        private static final SparkFlexConfig sparkFlexConfigDriving = new SparkFlexConfig();
+        private static final ClosedLoopConfig sparkFlexClosedLoopConfigDriving = new ClosedLoopConfig();
+        private static final SparkMaxConfig sparkMaxConfigTurning = new SparkMaxConfig();
+        private static final ClosedLoopConfig sparkMaxClosedLoopConfigTurning = new ClosedLoopConfig();
 
-    private boolean isOptimizedBackwards = false;
+        private boolean isOptimizedBackwards = false;
 
-    // drivings are NEO Vortex, turnings are NEO 550s
-    private static int DRIVING_MOTOR_PINION_TEETH;
+        // drivings are NEO Vortex, turnings are NEO 550s
+        private static int DRIVING_MOTOR_PINION_TEETH;
 
-    // Invert the turning encoder, since the output shaft rotates in the opposite
-    // direction of the steering motor in the MAXSwerve Module.
-    private static final boolean TURNING_ENCODER_INVERTED = true;
-    private static final boolean DRIVING_MOTOR_INVERTED = false;
-    private static final boolean TURNING_MOTOR_INVERTED = false;
+        // Invert the turning encoder, since the output shaft rotates in the opposite
+        // direction of the steering motor in the MAXSwerve Module.
+        private static final boolean TURNING_ENCODER_INVERTED = true;
+        private static final boolean DRIVING_MOTOR_INVERTED = false;
+        private static final boolean TURNING_MOTOR_INVERTED = false;
 
-    // Calculations required for driving motor conversion factors and feed forward
-    private static final Distance WHEEL_DIAMETER = Inches.of(1.5 * 2);
+        // Calculations required for driving motor conversion factors and feed forward
+        private static final Distance WHEEL_DIAMETER = Inches.of(1.5 * 2);
 
-    // 45 teeth on the wheel's bevel gear, 22 teeth on the first-stage spur gear, 15
-    // teeth on the bevel pinion
-    // This is also the gear ratio (14T)
+        // 45 teeth on the wheel's bevel gear, 22 teeth on the first-stage spur gear, 15
+        // teeth on the bevel pinion
+        // This is also the gear ratio (14T)
 
-    private final double DRIVING_MOTOR_REDUCTION;
+        private final double DRIVING_MOTOR_REDUCTION = (45.0 * 22) / (DRIVING_MOTOR_PINION_TEETH * 15);;
 
+        private final Distance DRIVING_ENCODER_POSITION_FACTOR = (WHEEL_DIAMETER.times(Math.PI))
+                        .div(DRIVING_MOTOR_REDUCTION); // converts rotations to meters
 
+        private final Distance DRIVING_ENCODER_VELOCITY_FACTOR = DRIVING_ENCODER_POSITION_FACTOR.div(60); // converts
+                                                                                                          // RPM to
+                                                                                                          // meters per
+                                                                                                          // second
 
-    private final Distance DRIVING_ENCODER_POSITION_FACTOR; // meters
-    private final Distance DRIVING_ENCODER_VELOCITY_FACTOR; // meters
-    // per
-    // second
+        private static final double TURNING_ENCODER_POSITION_FACTOR = Units.rotationsToRadians(1);
 
-    private static final double TURNING_ENCODER_POSITION_FACTOR = Units.rotationsToRadians(1);
+        private static final boolean TURNING_ENCODER_POSITION_WRAPPING = true;
+        private static final double TURNING_ENCODER_POSITION_PID_MIN_INPUT = 0; // radians
+        private static final double TURNING_ENCODER_POSITION_PID_MAX_INPUT = TURNING_ENCODER_POSITION_FACTOR; // radians
 
-    private static final boolean TURNING_ENCODER_POSITION_WRAPPING = true;
-    private static final double TURNING_ENCODER_POSITION_PID_MIN_INPUT = 0; // radians
-    private static final double TURNING_ENCODER_POSITION_PID_MAX_INPUT =
-            TURNING_ENCODER_POSITION_FACTOR; // radians
+        private final double DRIVING_P;
+        private final double DRIVING_I = 0;
+        private final double DRIVING_D;
+        private final double DRIVING_KS;
+        private final double DRIVING_KV;
+        private static final double DRIVING_MIN_OUTPUT = -1;
 
-    private final double DRIVING_P;
-    private final double DRIVING_I = 0;
-    private final double DRIVING_D;
-    private final double DRIVING_KS;
-    private final double DRIVING_KV;
-    private static final double DRIVING_MIN_OUTPUT = -1;
+        private static final double DRIVING_MAX_OUTPUT = 1;
 
-    private static final double DRIVING_MAX_OUTPUT = 1;
+        private final double TURNING_P;
+        private static final double TURNING_I = 0;
+        private static double TURNING_D;
+        private static final double DRIVING_KA = 0;
+        private static final double TURNING_MIN_OUTPUT = -1;
+        private static final double TURNING_MAX_OUTPUT = 1;
+        private static final double TURNING_KS = 0;
+        private static final double TURNING_KV = 0;
+        private static final double TURNING_KA = 0;
+        private static final double VOLTAGE_COMPENSATION = 12;
 
-    private final double TURNING_P;
-    private static final double TURNING_I = 0;
-    private static double TURNING_D;
-    private static final double DRIVING_KA = 0;
-    private static final double TURNING_MIN_OUTPUT = -1;
-    private static final double TURNING_MAX_OUTPUT = 1;
-    private static final double TURNING_KS = 0;
-    private static final double TURNING_KV = 0;
-    private static final double TURNING_KA = 0;
-    private static final double VOLTAGE_COMPENSATION = 12;
-
-    private static final SparkBaseConfig.IdleMode DRIVING_MOTOR_IDLE_MODE =
-            SparkBaseConfig.IdleMode.kBrake;
-    private static final SparkBaseConfig.IdleMode TURNING_MOTOR_IDLE_MODE =
-            SparkBaseConfig.IdleMode.kBrake;
+        private static final SparkBaseConfig.IdleMode DRIVING_MOTOR_IDLE_MODE = SparkBaseConfig.IdleMode.kBrake;
+        private static final SparkBaseConfig.IdleMode TURNING_MOTOR_IDLE_MODE = SparkBaseConfig.IdleMode.kBrake;
 
         public SwerveModuleHardwareVortex(
                         int drivingCanId, int turningCanId, double chassisAngularOffset, String name) {
@@ -140,12 +138,6 @@ public class SwerveModuleHardwareVortex implements SwerveModuleIO {
                 // This is also the gear ratio (14T)
                 // a lot of this had to get moved down here because pinion teeth is variable by
                 // robot & assigned via module config
-                DRIVING_MOTOR_REDUCTION = (45.0 * 22) / (DRIVING_MOTOR_PINION_TEETH * 15);
-
-                DRIVING_ENCODER_POSITION_FACTOR = (WHEEL_DIAMETER.times(Math.PI)).div(DRIVING_MOTOR_REDUCTION); // meters
-                DRIVING_ENCODER_VELOCITY_FACTOR = DRIVING_ENCODER_POSITION_FACTOR.div(60); // meters
-                // per
-                // second
 
                 sparkFlexConfigDriving
                                 .inverted(DRIVING_MOTOR_INVERTED)
@@ -212,29 +204,39 @@ public class SwerveModuleHardwareVortex implements SwerveModuleIO {
                 drivingRelativeEncoder.setPosition(position);
         };
 
-        public double getDriveEncoderPosition() {
-                return drivingRelativeEncoder.getPosition().get()
-                                * DRIVING_ENCODER_POSITION_FACTOR.in(Meters);
-        }
-
         public void setDesiredDriveSpeedMPS(double speed, boolean isFlipped) {
-                drivingPidController.setSetpoint(speed, ControlType.kVelocity, ClosedLoopSlot.kSlot0);
+                // setSetpoint wants RPM, but our speed is MPS, so divide by
+                // DRIVING_ENCODER_VELOCITY_FACTOR
+                drivingPidController.setSetpoint(
+                                speed / DRIVING_ENCODER_VELOCITY_FACTOR.in(Meters), ControlType.kVelocity,
+                                ClosedLoopSlot.kSlot0);
                 this.driveDesiredVelocity = speed;
                 this.isOptimizedBackwards = isFlipped;
         };
 
-        public double getDriveEncoderSpeedMPS() {
-                return drivingRelativeEncoder.getVelocity().get()
-                                * DRIVING_ENCODER_VELOCITY_FACTOR.in(Meters);
-        };
+        public double getDriveEncoderPosition() { // returns meters
+                // getPosition returns the native units of 'rotations'.
+                // Need to convert rotations of the drive motor into how many meters the wheels
+                // roll
+                return drivingRelativeEncoder.getPosition().get() * DRIVING_ENCODER_POSITION_FACTOR.in(Meters);
+        }
 
-        public double getTurnEncoderPosition() {
-                return turningAbsoluteEncoder.getPosition().get()
-                                * TURNING_ENCODER_POSITION_FACTOR;
-        };
+        public double getDriveEncoderSpeedMPS() { // returns meters per second
+                // getVelocity returns the native units of 'RPM'.
+                // DRIVING_ENCODER_VELOCITY_FACTOR goes from RPM to MPS
+                return drivingRelativeEncoder.getVelocity().get() * DRIVING_ENCODER_VELOCITY_FACTOR.in(Meters);
+        }
+
+        public double getTurnEncoderPosition() { // returns radians
+                // getPosition This returns the native units of 'rotations'
+                return turningAbsoluteEncoder.getPosition().get() * TURNING_ENCODER_POSITION_FACTOR;
+        }
 
         public void setDesiredTurnAngle(double angle) {
-                turningPidController.setSetpoint(angle, ControlType.kPosition, ClosedLoopSlot.kSlot0);
+                turningPidController.setSetpoint(
+                                MathUtil.inputModulus(angle, 0, TURNING_ENCODER_POSITION_FACTOR)
+                                                / TURNING_ENCODER_POSITION_FACTOR,
+                                ControlType.kPosition, ClosedLoopSlot.kSlot0);
                 this.desiredAngle = angle;
         };
 

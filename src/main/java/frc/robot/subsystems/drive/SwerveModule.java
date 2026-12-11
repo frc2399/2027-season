@@ -3,6 +3,7 @@ package frc.robot.subsystems.drive;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.kinematics.SwerveModulePosition;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
+import static org.wpilib.units.Units.Meters;
 
 import frc.robot.subsystems.drive.SwerveModuleIO.SwerveModuleIOStates;
 
@@ -64,6 +65,7 @@ public class SwerveModule {
                 getDriveEncoderPosition(),
                 new Rotation2d(getTurnEncoderPosition() - io.getChassisAngularOffset()));
     }
+
 
     /**
      * Sets the desired state for the module.
