@@ -11,6 +11,7 @@ import frc.robot.subsystems.drive.SwerveModuleSim;
 import frc.robot.subsystems.drive.gyro.Gyro;
 import frc.robot.subsystems.drive.gyro.GyroHardware;
 import frc.robot.subsystems.drive.gyro.GyroSim;
+import org.wpilib.system.RobotController;
 
 public class SubsystemFactory {
     private static final double FRONT_LEFT_CHASSIS_ANGULAR_OFFSET = -Math.PI / 2;
@@ -25,15 +26,22 @@ public class SubsystemFactory {
 
     private static RobotType robotType;
 
-    // private String serialNum = System.getenv("serialnum");
+    private String serialNum = RobotController.getSerialNumber();
 
 
     public SubsystemFactory() {
+        
+        System.out.println(serialNum);
+
         if (RobotBase.isSimulation()) {
             robotType = RobotType.SIM;
-            
-        } else {
-           robotType = RobotType.ALPHA; 
+        } 
+        //  else if (serialNum.equals("2399")){
+        //    robotType = RobotType.ALPHA; 
+        //}
+        else{
+            // System.out.println("no serial number for the robots");
+            robotType = RobotType.ALPHA;
         }
 
        Telemetry.log("robot/robotType", robotType.name());
