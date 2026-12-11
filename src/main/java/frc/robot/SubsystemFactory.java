@@ -36,12 +36,11 @@ public class SubsystemFactory {
         if (RobotBase.isSimulation()) {
             robotType = RobotType.SIM;
         } 
-        //  else if (serialNum.equals("2399")){
-        //    robotType = RobotType.ALPHA; 
-        //}
+         else if (serialNum.equals("e87b5936b6127978")){
+           robotType = RobotType.ALPHA; 
+        }
         else{
-            // System.out.println("no serial number for the robots");
-            robotType = RobotType.ALPHA;
+            System.out.println("no serial number for the robots");
         }
 
        Telemetry.log("robot/robotType", robotType.name());
