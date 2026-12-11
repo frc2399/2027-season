@@ -144,33 +144,6 @@ public class AutoAlignUtil {
     }
 
     // offset pose is not necessarily a requirement, but necessary if trying to align an off-center
-    // mechanism (eg a shooter) to a pose
-    public static double getAutoOrientRotRate(
-            Supplier<Pose2d> robotPose, Pose2d orientTargetPose, Transform2d offsetTransform) {
-        // default: do not turn
-        double desiredRotRate = 0;
-        if (robotPose.get() == null) {
-            return desiredRotRate;
-        } else {
-            Pose2d shooterPose = robotPose.get().transformBy(offsetTransform);
-            Translation2d targetToRobotTranslation =
-                    orientTargetPose.getTranslation().minus(shooterPose.getTranslation());
-            Telemetry.log(
-                    "vision/orient/orientTargetToRobot/x", targetToRobotTranslation.getX());
-            Telemetry.log(
-                    "vision/orient/orientTargetToRobot/y", targetToRobotTranslation.getY());
-            Angle desiredAngle =
-                    Radians.of(
-                            Math.atan2(
-                                    targetToRobotTranslation.getY(),
-                                    targetToRobotTranslation.getX()));
-            Telemetry.log("vision/desired angle", desiredAngle.in(Degrees));
-            Telemetry.log(
-                    "vision/current angle", shooterPose.getRotation().getDegrees());
-            desiredRotRate =
-                    orientPid.calculate(
-                            shooterPose.getRotation().getRadians(), desiredAngle.in(Radians));
-            return desiredRotRate;
-        }
-    }
+    
+    
 }

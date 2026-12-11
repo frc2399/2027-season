@@ -11,11 +11,7 @@ public class CommandFactory {
     private final DriveSubsystem drive;
     private final Gyro gyro;
 
-    public enum TargetZoneType {
-        HUB,
-        DEPOT_SIDE,
-        OUTPOST_SIDE
-    }
+    
 
     public CommandFactory(
             DriveSubsystem drive,
